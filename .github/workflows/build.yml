@@ -1,0 +1,53 @@
+name: Build AB GPS IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        run: |
+          mkdir -p src
+          unzip -q -o ab-gps-source.zip -d src
+          ls src
+      - name: Select newest Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+      - name: Fetch native dependencies
+        working-directory: src
+        run: ./scripts/fetch-deps.sh
+      - name: Install XcodeGen and generate project
+        working-directory: src
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Archive for device (unsigned)
+        working-directory: src
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Wayfare.xcodeproj -scheme Wayfare \
+            -destination 'generic/platform=iOS' -archivePath build/Wayfare.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet 2>&1 | tail -100
+      - name: Package IPA
+        working-directory: src
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Wayfare.xcarchive/Products/Applications/Wayfare.app Payload/
+          zip -qry ../AB-GPS-unsigned.ipa Payload
+          ls -lh ../AB-GPS-unsigned.ipa
+      - name: Publish fixed release link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create latest AB-GPS-unsigned.ipa --title "AB GPS v1.2" --notes "AB GPS v1.2 unsigned IPA. Sign with your certificate before installing." \
+            || gh release upload latest AB-GPS-unsigned.ipa --clobber
