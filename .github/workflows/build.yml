@@ -71,7 +71,7 @@ jobs:
         working-directory: src
         run: |
           app=build/Build/Products/Release-iphoneos/LocSim.app
-          test -d "$app/PlugIns/LocSimTunnel.appex"
+          test ! -d "$app/PlugIns/LocSimTunnel.appex"
           rm -rf Payload && mkdir Payload
           cp -R "$app" Payload/
           zip -qry ../AB-GPS-unsigned.ipa Payload
@@ -80,6 +80,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create latest AB-GPS-unsigned.ipa --title "AB GPS v2.0" --notes "AB GPS v2.0 unsigned IPA, iOS 17.4+, built-in tunnel. Sign with a certificate that supports Network Extension." \
+          gh release create latest AB-GPS-unsigned.ipa --title "AB GPS v3.0" --notes "AB GPS v3.0 unsigned IPA, iOS 17.4+, no VPN, no tunnel extension; userspace connection over local network (Wi-Fi or Personal Hotspot)." \
             || gh release upload latest AB-GPS-unsigned.ipa --clobber
-          gh release edit latest --title "AB GPS v2.0" || true
+          gh release edit latest --title "AB GPS v3.0" || true
