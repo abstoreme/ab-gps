@@ -10,7 +10,7 @@ env:
   IDEVICE_SHA256: c9eccdd1942de756d746a2569d93302774ab0eff1cff314ec8118f768b3d8dc7
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
         run: |
           default=$(xcode-select -p)
           has_ios() { xcodebuild -showsdks 2>/dev/null | grep iphoneos > /dev/null; }
-          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE 'beta|_rc|release_candidate' | sort -V | tail -1 || true)
+          xcode=$(ls -d /Applications/Xcode_2*.app 2>/dev/null | grep -viE 'beta|_rc|release_candidate' | sort -V | tail -1 || true)
           if [ -n "$xcode" ]; then
             sudo xcode-select -s "$xcode"
             if ! has_ios; then sudo xcode-select -s "$default"; fi
